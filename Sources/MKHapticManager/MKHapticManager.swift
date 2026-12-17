@@ -14,11 +14,11 @@ import CoreHaptics
 
     // MARK: - 单例
     public static let shared = MKHapticManager()
-    private init() { setupHapticEngine() }
+    private init() {}
 
     // MARK: - Core Haptics 相关
     private var hapticEngine: CHHapticEngine?
-    private var supportsHaptics: Bool = {
+    private let supportsHaptics: Bool = {
         return CHHapticEngine.capabilitiesForHardware().supportsHaptics
     }()
 
@@ -36,25 +36,25 @@ import CoreHaptics
     }
 
     // MARK: - 初始化 Core Haptics 引擎
-    private func setupHapticEngine() {
-        guard supportsHaptics else { return }
-
-        do {
-            hapticEngine = try CHHapticEngine()
-            hapticEngine?.stoppedHandler = { [weak self] reason in
-                debugPrint("Haptic 引擎停止: \(reason)")
-                Task { @MainActor [weak self] in try? self?.hapticEngine?.start() }
-            }
-            try hapticEngine?.start()
-        } catch {
-            debugPrint("Haptic 引擎初始化失败: \(error)")
+    // 仅在需要播放时启动，避免应用进入后台后在 stoppedHandler 里立即重启。
+    private func activeEngine() throws -> CHHapticEngine {
+        if let hapticEngine {
+            try hapticEngine.start()
+            return hapticEngine
         }
+        let engine = try CHHapticEngine()
+        engine.isAutoShutdownEnabled = true
+        try engine.start()
+        hapticEngine = engine
+        return engine
     }
 
-    // MARK: - 触发触觉反馈（主线程安全）
     public func triggerHaptic(_ style: MKHapticStyle) {
+        if case let .custom(duration, intensity, sharpness) = style {
+            guard duration.isFinite, duration > 0, intensity.isFinite, sharpness.isFinite else { return }
+        }
         DispatchQueue.main.async {
-            if #available(iOS 13.0, *), self.supportsHaptics {
+            if self.supportsHaptics {
                 self.playCoreHaptic(style) // 优先使用 Core Haptics
             } else {
                 self.playLegacyHaptic(style) // 降级到 UIImpactFeedbackGenerator
@@ -65,8 +65,6 @@ import CoreHaptics
     // MARK: - Core Haptics 实现（iOS 13+）
     @available(iOS 13.0, *)
     private func playCoreHaptic(_ style: MKHapticStyle) {
-        guard let engine = hapticEngine else { return }
-
         do {
             let events: [CHHapticEvent]
 
@@ -109,6 +107,8 @@ import CoreHaptics
                 return
 
             case .custom(let duration, let intensity, let sharpness):
+                let intensity = min(1, max(0, intensity))
+                let sharpness = min(1, max(0, sharpness))
                 events = [
                     CHHapticEvent(
                         eventType: .hapticContinuous,
@@ -123,10 +123,11 @@ import CoreHaptics
             }
 
             let pattern = try CHHapticPattern(events: events, parameters: [])
-            let player = try engine.makePlayer(with: pattern)
+            let player = try activeEngine().makePlayer(with: pattern)
             try player.start(atTime: 0)
 
         } catch {
+            hapticEngine = nil
             debugPrint("Core Haptics 播放失败: \(error)")
             playLegacyHaptic(style) // 失败时降级
         }
