@@ -4,7 +4,7 @@
 
 ## 运行示例
 
-克隆仓库后，在 Xcode 打开 [MKHapticManagerExample.xcodeproj](Example/MKHapticManagerExample.xcodeproj)，选择 iPhone 模拟器或真机，按 ⌘R。示例直接引用本地 Package，可在 [示例源码](Example/MKHapticManagerExample.swift) 中查看完整实现。
+克隆仓库后，在 Xcode 打开 [MKHapticManagerExample.xcodeproj](Example/MKHapticManagerExample.xcodeproj)，选择 iPhone 模拟器或真机，按 ⌘R。示例工程已配置好组件依赖，可在 [示例源码](Example/MKHapticManagerExample.swift) 中查看完整实现。
 
 UIKit 演示系统反馈和自定义振动。模拟器可检查按钮和提示，实际触感需要使用支持触觉反馈的 iPhone。
 
