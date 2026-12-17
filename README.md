@@ -10,6 +10,20 @@ UIKit 演示系统反馈和自定义振动。模拟器可检查按钮和提示�
 
 <img src="Docs/MKHapticManager1.jpg" width="275" alt="MKHapticManager 示例">
 
+## 案例演练 · 用真机比较三类触感
+
+1. 在支持触觉的 iPhone 上依次点「轻」「中」「重」，保持相同握持方式，对比碰撞强度。再对比「硬朗」与「柔和」。
+2. 依次点「成功」「警告」「错误」，对比反馈节奏。提交表单时可在收到结果后选择相应反馈，避免用户刚点击就收到成功提示。
+3. 在「连续触觉」中先使用默认值播放，再单独改变下表中的一项，每次点「播放自定义触觉」。
+
+| 参数 | 示例初值 | 建议试验 |
+| --- | --- | --- |
+| duration | 0.35 秒 | 调到 1 秒，比较持续时间 |
+| intensity | 0.7 | 降到 0.2，比较强弱 |
+| sharpness | 0.4 | 分别设为 0 和 1，比较柔和与清脆的差异 |
+
+底部的「已请求」表示按钮事件已执行。若设备不支持 Core Haptics，可从能力提示判断为什么自定义参数没有预期差异。
+
 ## 集成
 
 ### Swift Package Manager
@@ -37,6 +51,7 @@ pod 'MKHapticManager', :git => 'https://github.com/Fushanshui-j/MKHapticManager.
 在主线程的按钮事件中调用。
 
 ```swift
+import UIKit
 import MKHapticManager
 
 MKHapticManager.shared.triggerHaptic(.light)
